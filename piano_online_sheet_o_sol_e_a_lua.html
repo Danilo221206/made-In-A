@@ -1,0 +1,1575 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Piano Online Sheet — O Sol e a Lua (Pequeno Cidadão)</title>
+  <!-- Carregamento do Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter para leitura limpa e acolhedora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            solar: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              200: '#fde68a',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            },
+            lunar: {
+              700: '#334155',
+              800: '#1e293b',
+              900: '#0f172a',
+              950: '#070b14',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Estilo base e gradiente suave que une o calor do dia/sol e a serenidade da noite/lua */
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(251, 191, 36, 0.22), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(99, 102, 241, 0.14), transparent 38%),
+        linear-gradient(180deg, #fffdf7 0%, #f8fafc 52%, #eef2ff 100%);
+      color: #0f172a;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Barra de rolagem sutil para a sheet e o piano em telas menores */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.05);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.35);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(217, 119, 6, 0.55);
+    }
+
+    /* Teclas do piano interativo */
+    .piano-white-key {
+      position: relative;
+      flex: 1 0 0;
+      min-width: 38px;
+      height: 100%;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 84%, #e2e8f0 100%);
+      border: 1px solid #cbd5e1;
+      border-bottom-width: 5px;
+      border-bottom-color: #94a3b8;
+      border-radius: 0 0 10px 10px;
+      transition: transform 65ms ease, background 90ms ease, box-shadow 90ms ease, border-color 90ms ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      z-index: 1;
+    }
+
+    .piano-white-key:hover {
+      background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 92%, #fde68a 100%);
+    }
+
+    .piano-white-key.active {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #fef08a 0%, #fbbf24 100%);
+      border-bottom-width: 2px;
+      border-color: #d97706;
+      box-shadow: inset 0 2px 6px rgba(180, 83, 9, 0.25), 0 0 16px rgba(251, 191, 36, 0.55);
+    }
+
+    .piano-white-key.hint-next {
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 85%, #bfdbfe 100%);
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35), 0 0 14px rgba(59, 130, 246, 0.3);
+    }
+
+    .piano-black-key {
+      position: absolute;
+      top: 0;
+      width: 62%;
+      height: 62%;
+      background: linear-gradient(180deg, #334155 0%, #0f172a 78%, #020617 100%);
+      border: 1px solid #020617;
+      border-bottom-width: 5px;
+      border-bottom-color: #020617;
+      border-radius: 0 0 8px 8px;
+      transition: transform 65ms ease, background 90ms ease, box-shadow 90ms ease;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      z-index: 10;
+      box-shadow: 0 4px 10px rgba(2, 6, 23, 0.35);
+    }
+
+    .piano-black-key:hover {
+      background: linear-gradient(180deg, #475569 0%, #1e293b 85%, #0f172a 100%);
+    }
+
+    .piano-black-key.active {
+      transform: translateY(3px);
+      background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%);
+      border-color: #312e81;
+      border-bottom-width: 2px;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.4), 0 0 16px rgba(99, 102, 241, 0.75);
+    }
+
+    .piano-black-key.hint-next {
+      background: linear-gradient(180deg, #60a5fa 0%, #2563eb 100%);
+      border-color: #1d4ed8;
+      box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.7), 0 0 14px rgba(37, 99, 235, 0.6);
+    }
+
+    /* Destaque suave de batida / pulso */
+    @keyframes gentlePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .pulse-beat {
+      animation: gentlePulse 0.45s ease-in-out;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-200 selection:text-slate-900">
+
+  <!-- Container principal responsivo -->
+  <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5">
+
+    <!-- CABEÇALHO SOL & LUA -->
+    <header class="bg-white/85 backdrop-blur-md border border-amber-200/70 rounded-2xl shadow-sm p-4 sm:p-6">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-gradient-to-r from-amber-100 via-yellow-50 to-indigo-100 text-slate-800 border border-amber-200/80">
+            <!-- Ícone SVG Sol + Lua -->
+            <svg class="w-4 h-4 text-amber-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <circle cx="9" cy="12" r="4.5" />
+              <path d="M16.5 5.5a6.5 6.5 0 1 0 2 12.67A5.5 5.5 0 0 1 16.5 5.5Z" class="text-indigo-500" />
+            </svg>
+            <span>Arranjo Interativo para Prática • Tom: Lá Menor (Am)</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 flex flex-wrap items-baseline gap-2">
+            <span>Piano Online Sheet</span>
+            <span class="text-amber-600">— “O Sol e a Lua”</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-600">
+            Inspirado na canção de <strong class="font-semibold text-slate-800">Pequeno Cidadão</strong> • Partitura/tablatura interativa com melodia, acordes e letra para tocar no piano ou no teclado do computador.
+          </p>
+        </div>
+
+        <!-- Status rápido e nota tocada no momento -->
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 shrink-0">
+          <div class="bg-amber-50/90 border border-amber-200 rounded-xl px-3.5 py-2 text-left">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-amber-700">Nota Atual</div>
+            <div id="liveNoteDisplay" class="text-lg font-extrabold text-slate-900">—</div>
+          </div>
+
+          <div class="bg-indigo-50/90 border border-indigo-200 rounded-xl px-3.5 py-2 text-left">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-indigo-700">Acorde</div>
+            <div id="liveChordDisplay" class="text-lg font-extrabold text-slate-900">Am</div>
+          </div>
+
+          <button
+            id="toggleGuideBtn"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-slate-900 hover:bg-slate-800 text-white transition shadow-sm cursor-pointer"
+          >
+            Atalhos e Dicas
+          </button>
+        </div>
+      </div>
+
+      <!-- Painel recolhível de atalhos de teclado e guia rápido -->
+      <div id="guidePanel" class="hidden mt-4 pt-4 border-t border-slate-200/80 grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
+        <div class="bg-amber-50/70 border border-amber-200/60 rounded-xl p-3">
+          <p class="font-bold text-amber-900 mb-1">1. Tocar com o Teclado</p>
+          <p>Use a fileira inferior (<kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">Z</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">X</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">C</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">V</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">B</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">N</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">M</kbd>) para notas graves/médias e a fileira superior (<kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">Q</kbd>–<kbd class="px-1.5 py-0.5 bg-white border rounded text-xs font-mono">U</kbd>) para a oitava seguinte.</p>
+        </div>
+        <div class="bg-indigo-50/70 border border-indigo-200/60 rounded-xl p-3">
+          <p class="font-bold text-indigo-900 mb-1">2. Modo “Esperar Minha Nota”</p>
+          <p>Ative <strong>Esperar Nota</strong> e clique em qualquer nota da sheet (ou aperte Play para iniciar). A reprodução aguarda até você tocar a nota destacada em azul no piano!</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <p class="font-bold text-slate-900 mb-1">3. Notação e Oitava</p>
+          <p>Alterne livremente entre <strong>C4 / D4</strong> e <strong>Dó4 / Ré4</strong>, ajuste o <strong>BPM</strong>, o <strong>Sustain</strong> e o deslocamento de oitava do piano virtual.</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DE CONTROLES PRINCIPAIS (AUTO-PLAY, PRÁTICA, BPM, NOTAÇÃO, ÁUDIO) -->
+    <section aria-label="Controles de reprodução e notação" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-sm p-3.5 sm:p-4">
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+
+        <!-- Grupo 1: Controles de Reprodução e Prática -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="playPauseBtn"
+            type="button"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white shadow-sm transition cursor-pointer"
+          >
+            <svg id="playIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v13.72a1 1 0 0 0 1.52.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
+            </svg>
+            <svg id="pauseIcon" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16" rx="1" />
+              <rect x="14" y="4" width="4" height="16" rx="1" />
+            </svg>
+            <span id="playPauseLabel">Auto-Play</span>
+          </button>
+
+          <button
+            id="stopBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 transition cursor-pointer"
+            title="Parar e voltar ao início"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="6" width="12" height="12" rx="2" />
+            </svg>
+            <span>Parar</span>
+          </button>
+
+          <button
+            id="waitNoteBtn"
+            type="button"
+            aria-pressed="false"
+            class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200 transition cursor-pointer"
+            title="Pausa aguardando você tocar a próxima nota destacada"
+          >
+            <span class="w-2.5 h-2.5 rounded-full bg-slate-400" id="waitNoteDot"></span>
+            <span>Esperar Minha Nota</span>
+          </button>
+
+          <button
+            id="accompanimentBtn"
+            type="button"
+            aria-pressed="true"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-amber-100/90 text-amber-900 border border-amber-300 transition cursor-pointer"
+            title="Ativar ou desativar acordes suaves de acompanhamento no Auto-Play"
+          >
+            <span>Acordes</span>
+            <span id="accompanimentState" class="text-xs font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-white">ON</span>
+          </button>
+        </div>
+
+        <!-- Grupo 2: BPM, Notação, Oitava e Volume/Sustain -->
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <!-- Controle de BPM -->
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <label for="bpmSlider" class="text-xs font-bold text-slate-600 uppercase tracking-wide">BPM</label>
+            <input
+              id="bpmSlider"
+              type="range"
+              min="65"
+              max="155"
+              value="108"
+              class="w-24 sm:w-28 accent-amber-500 cursor-pointer"
+            />
+            <span id="bpmValue" class="text-sm font-extrabold text-slate-900 w-9 text-right tabular-nums">108</span>
+          </div>
+
+          <!-- Alternância C4 / Dó4 -->
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200" role="group" aria-label="Tipo de notação musical">
+            <button
+              id="notationSciBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer"
+            >
+              C4, D4
+            </button>
+            <button
+              id="notationSolfegeBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              Dó4, Ré4
+            </button>
+          </div>
+
+          <!-- Seletor de foco de oitava -->
+          <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
+            <span class="text-xs font-bold text-slate-600">Oitava</span>
+            <button
+              id="octaveDownBtn"
+              type="button"
+              class="w-7 h-7 rounded-lg bg-white hover:bg-amber-100 border border-slate-200 font-bold text-slate-800 flex items-center justify-center cursor-pointer"
+              aria-label="Baixar oitava"
+            >−</button>
+            <span id="octaveOffsetLabel" class="text-xs font-extrabold text-slate-900 min-w-[3.2rem] text-center">C3–B5</span>
+            <button
+              id="octaveUpBtn"
+              type="button"
+              class="w-7 h-7 rounded-lg bg-white hover:bg-amber-100 border border-slate-200 font-bold text-slate-800 flex items-center justify-center cursor-pointer"
+              aria-label="Subir oitava"
+            >+</button>
+          </div>
+
+          <!-- Sustain e Volume -->
+          <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+            <button
+              id="sustainBtn"
+              type="button"
+              aria-pressed="true"
+              class="text-xs font-extrabold px-2 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer"
+              title="Sustentação das notas"
+            >
+              Sustain ON
+            </button>
+            <label for="volumeSlider" class="text-xs font-bold text-slate-600">Vol</label>
+            <input
+              id="volumeSlider"
+              type="range"
+              min="0"
+              max="100"
+              value="75"
+              class="w-16 sm:w-20 accent-indigo-600 cursor-pointer"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de progresso da sheet + seletor rápido de seções -->
+      <div class="mt-3.5 pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0" id="sectionJumpBar">
+          <!-- Gerado via JS -->
+        </div>
+
+        <div class="flex items-center gap-3 text-xs font-semibold text-slate-600 shrink-0">
+          <span id="progressCounter" class="tabular-nums">Nota 1 / 1</span>
+          <div class="w-28 sm:w-36 h-2 bg-slate-200 rounded-full overflow-hidden">
+            <div id="progressBarFill" class="h-full bg-gradient-to-r from-amber-400 via-amber-500 to-indigo-500 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÁREA DA PARTITURA / TABLATURA INTERATIVA ("PIANO SHEET") -->
+    <section aria-label="Partitura e tablatura interativa de O Sol e a Lua" class="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-sm overflow-hidden">
+      <div class="px-4 sm:px-6 py-3.5 bg-gradient-to-r from-amber-50/90 via-white to-indigo-50/90 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Piano Sheet Interativa</h2>
+          <p class="text-xs text-slate-600">
+            Clique em qualquer nota para ouvi-la e posicionar o cursor • Arranjo melódico-harmônico original para prática inspirado em “O Sol e a Lua” (Pequeno Cidadão).
+          </p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-medium text-slate-600">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-amber-400 inline-block"></span> Nota ativa
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-3 h-3 rounded bg-blue-500 inline-block"></span> Próxima (Esperar nota)
+          </span>
+        </div>
+      </div>
+
+      <!-- Container rolável das frases/seções da música -->
+      <div id="sheetContainer" class="custom-scroll max-h-[390px] sm:max-h-[430px] overflow-y-auto p-4 sm:p-6 space-y-5 scroll-smooth">
+        <!-- Seções, cifras, letras e notas interativas renderizadas via JS -->
+      </div>
+    </section>
+
+    <!-- PIANO VIRTUAL INTERATIVO -->
+    <section aria-label="Piano virtual interativo" class="bg-slate-900 text-white border border-slate-800 rounded-2xl shadow-lg p-3 sm:p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span>
+          <h2 class="text-sm sm:text-base font-bold tracking-wide text-slate-100">Teclado Virtual do Piano</h2>
+          <span id="activeOctaveBadge" class="text-xs px-2 py-0.5 rounded-md bg-slate-800 text-amber-300 font-semibold border border-slate-700">
+            Oitavas 3–5
+          </span>
+        </div>
+        <p class="text-[11px] sm:text-xs text-slate-400">
+          Toque ou clique nas teclas • Atalhos do teclado do PC indicados nas teclas
+        </p>
+      </div>
+
+      <!-- Área rolável em telas muito estreitas, mas ampla e fluida no desktop/tablet -->
+      <div class="custom-scroll overflow-x-auto pb-2">
+        <div id="pianoKeyboard" class="relative flex h-44 sm:h-52 md:h-60 min-w-[780px] w-full select-none">
+          <!-- Teclas brancas e pretas geradas via JavaScript -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Rodapé informativo -->
+    <footer class="text-center text-xs text-slate-500 pb-3 px-2">
+      Arranjo musical melódico e harmônico criado para estudo e prática no piano virtual, inspirado na canção “O Sol e a Lua” de Pequeno Cidadão. Síntese sonora em tempo real via Web Audio API.
+    </footer>
+  </div>
+
+  <!-- Caixa de notificação não-bloqueante (sem alert/confirm) -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700"></div>
+
+  <script>
+    /**
+     * ============================================================================
+     * PIANO ONLINE SHEET — "O SOL E A LUA" (PEQUENO CIDADÃO)
+     * Aplicação completa em arquivo único com:
+     * 1. Motor de síntese de piano/teclado via Web Audio API (ADSR + filtro + sustain)
+     * 2. Arranjo interativo em Lá Menor (Am) dividido em seções, frases, acordes e letra
+     * 3. Auto-Play sincronizado, controle de BPM, barra de progresso e modo "Esperar Minha Nota"
+     * 4. Notação científica (C4, D4) e solfejo (Dó4, Ré4), deslocamento de oitava e atalhos PC
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. TABELA DE NOTAS, NOTAÇÃO E ATALHOS DO TECLADO DO COMPUTADOR
+    // --------------------------------------------------------------------------
+    const NOTE_NAMES_SCI = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const NOTE_NAMES_SOLFEGE = ['Dó', 'Dó#', 'Ré', 'Ré#', 'Mi', 'Fá', 'Fá#', 'Sol', 'Sol#', 'Lá', 'Lá#', 'Si'];
+
+    // Mapeamento de teclas físicas do computador para notas MIDI (baseado no deslocamento de oitava)
+    // Fileira inferior (Z..M): oitava central (midi 48 = C3, 60 = C4)
+    // Fileira superior (Q..U): oitava seguinte (+12 semitons)
+    const KEYBOARD_MAP_BASE = {
+      'KeyZ': 48, // C3
+      'KeyS': 49, // C#3
+      'KeyX': 50, // D3
+      'KeyD': 51, // D#3
+      'KeyC': 52, // E3
+      'KeyV': 53, // F3
+      'KeyG': 54, // F#3
+      'KeyB': 55, // G3
+      'KeyH': 56, // G#3
+      'KeyN': 57, // A3
+      'KeyJ': 58, // A#3
+      'KeyM': 59, // B3
+
+      'KeyQ': 60, // C4 (Dó central)
+      'Digit2': 61, // C#4
+      'KeyW': 62, // D4
+      'Digit3': 63, // D#4
+      'KeyE': 64, // E4
+      'KeyR': 65, // F4
+      'Digit5': 66, // F#4
+      'KeyT': 67, // G4
+      'Digit6': 68, // G#4
+      'KeyY': 69, // A4
+      'Digit7': 70, // A#4
+      'KeyU': 71, // B4
+      'KeyI': 72  // C5
+    };
+
+    // Rótulo amigável para exibir nas teclas do teclado virtual
+    const KEY_LABEL_BY_BASE_MIDI = Object.fromEntries(
+      Object.entries(KEYBOARD_MAP_BASE).map(([code, midi]) => {
+        const cleanLabel = code
+          .replace(/^Key/, '')
+          .replace(/^Digit/, '');
+        return [midi, cleanLabel];
+      })
+    );
+
+    /**
+     * Converte número MIDI (ex: 60) para frequência em Hz (A4 = 440Hz).
+     */
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    /**
+     * Formata uma nota MIDI conforme a notação escolhida ('sci' ou 'solfege').
+     * Ex: 60 -> "C4" ou "Dó4".
+     */
+    function formatMidiNote(midi, notation = state.notation, includeOctave = true) {
+      const semitone = ((midi % 12) + 12) % 12;
+      const octave = Math.floor(midi / 12) - 1;
+      const baseName = notation === 'solfege' ? NOTE_NAMES_SOLFEGE[semitone] : NOTE_NAMES_SCI[semitone];
+      return includeOctave ? `${baseName}${octave}` : baseName;
+    }
+
+    /**
+     * Formata um acorde (ex: "Am", "Dm", "F", "E7", "D") em cifra ou solfejo.
+     */
+    function formatChord(chordSymbol, notation = state.notation) {
+      if (!chordSymbol || notation === 'sci') return chordSymbol;
+      const match = chordSymbol.match(/^([A-G]#?b?)(.*)$/);
+      if (!match) return chordSymbol;
+      const rootMap = {
+        'C': 'Dó', 'C#': 'Dó#', 'Db': 'Réb',
+        'D': 'Ré', 'D#': 'Ré#', 'Eb': 'Mib',
+        'E': 'Mi',
+        'F': 'Fá', 'F#': 'Fá#', 'Gb': 'Solb',
+        'G': 'Sol', 'G#': 'Sol#', 'Ab': 'Láb',
+        'A': 'Lá', 'A#': 'Lá#', 'Bb': 'Sib',
+        'B': 'Si'
+      };
+      const solRoot = rootMap[match[1]] || match[1];
+      return `${solRoot}${match[2]}`;
+    }
+
+    // --------------------------------------------------------------------------
+    // 2. MOTOR DE ÁUDIO VIA WEB AUDIO API (PIANO SUAVE COM ADSR E FILTRO)
+    // --------------------------------------------------------------------------
+    class PianoSynth {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.activeVoices = new Map(); // midi -> { stop: fn }
+        this.volume = 0.75;
+        this.sustain = true;
+      }
+
+      /**
+       * Inicializa ou retoma o AudioContext após interação do usuário.
+       */
+      ensureContext() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.value = this.volume;
+            this.masterGain.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (err) {
+          console.error('Erro ao inicializar Web Audio API:', err);
+          showToast('Não foi possível iniciar o áudio neste navegador.');
+        }
+      }
+
+      setVolume(val0to100) {
+        this.volume = Math.max(0, Math.min(1, val0to100 / 100));
+        if (this.masterGain && this.ctx) {
+          this.masterGain.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+        }
+      }
+
+      /**
+       * Toca uma nota MIDI com timbre de piano elétrico/acústico suave (ADSR + filtro lowpass).
+       * @param {number} midi
+       * @param {number} durationSec - duração sugerida em segundos (para auto-play)
+       * @param {number} gainScale - multiplicador de ganho (ex: menor para acordes de fundo)
+       */
+      noteOn(midi, durationSec = 0.65, gainScale = 1.0) {
+        this.ensureContext();
+        if (!this.ctx || !this.masterGain) return;
+
+        // Evita sobrecarga excessiva se a mesma nota for re-acionada rapidamente
+        this.noteOff(midi);
+
+        const now = this.ctx.currentTime;
+        const freq = midiToFreq(midi);
+
+        // Dois osciladores levemente desafinados para calor e corpo harmônico
+        const osc1 = this.ctx.createOscillator();
+        const osc2 = this.ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2, now); // oitava harmônica suave
+
+        // Ganho da segunda harmônica decai mais rápido que a fundamental
+        const harmGain = this.ctx.createGain();
+        harmGain.gain.setValueAtTime(0.16 * gainScale, now);
+        harmGain.gain.exponentialRampToValueAtTime(0.001, now + Math.min(durationSec * 0.7, 0.45));
+
+        // Filtro passa-baixas dinâmico simulando o martelo do piano
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        const peakCutoff = Math.min(4600, Math.max(900, freq * 5.5));
+        filter.frequency.setValueAtTime(peakCutoff, now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 1.6), now + Math.max(0.25, durationSec * 1.1));
+        filter.Q.value = 1.1;
+
+        // Envelope ADSR
+        const env = this.ctx.createGain();
+        const peakLevel = 0.36 * gainScale;
+        const sustainTail = this.sustain ? Math.max(durationSec * 1.35, 0.55) : Math.max(durationSec * 0.75, 0.22);
+
+        env.gain.setValueAtTime(0.0001, now);
+        // Attack rápido e acolhedor
+        env.gain.linearRampToValueAtTime(peakLevel, now + 0.014);
+        // Decay até nível de sustain
+        env.gain.exponentialRampToValueAtTime(Math.max(0.001, peakLevel * 0.58), now + 0.14);
+        // Release suave
+        env.gain.exponentialRampToValueAtTime(0.0001, now + sustainTail);
+
+        osc1.connect(filter);
+        osc2.connect(harmGain);
+        harmGain.connect(filter);
+        filter.connect(env);
+        env.connect(this.masterGain);
+
+        const stopTime = now + sustainTail + 0.04;
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(stopTime);
+        osc2.stop(stopTime);
+
+        this.activeVoices.set(midi, { osc1, osc2, env, stopTime });
+      }
+
+      /**
+       * Libera uma nota quando a tecla é solta (respeitando Sustain se ativo).
+       */
+      noteOff(midi) {
+        const voice = this.activeVoices.get(midi);
+        if (!voice || !this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const releaseTime = this.sustain ? 0.28 : 0.08;
+          voice.env.gain.cancelScheduledValues(now);
+          voice.env.gain.setValueAtTime(Math.max(0.0001, voice.env.gain.value), now);
+          voice.env.gain.exponentialRampToValueAtTime(0.0001, now + releaseTime);
+          voice.osc1.stop(now + releaseTime + 0.02);
+          voice.osc2.stop(now + releaseTime + 0.02);
+        } catch (_) {
+          // Ignora caso já tenha parado
+        }
+        this.activeVoices.delete(midi);
+      }
+
+      /**
+       * Toca um acorde suave (array de notas MIDI) para acompanhamento harmônico.
+       */
+      playChord(midiArray, durationSec = 1.1) {
+        if (!Array.isArray(midiArray) || midiArray.length === 0) return;
+        midiArray.forEach((m) => this.noteOn(m, durationSec, 0.34));
+      }
+    }
+
+    const synth = new PianoSynth();
+
+    // --------------------------------------------------------------------------
+    // 3. ARRANJO MUSICAL INTERATIVO: "O SOL E A LUA" (PEQUENO CIDADÃO)
+    // Tom: Lá Menor (Am) — Clima solar, lúdico, leve e acolhedor
+    // Nota: Arranjo melódico-harmônico adaptado para prática em piano virtual.
+    // --------------------------------------------------------------------------
+    const CHORD_VOICINGS = {
+      'Am': [57, 60, 64], // A3, C4, E4
+      'Dm': [50, 62, 65], // D3, D4, F4
+      'F':  [53, 60, 65], // F3, C4, F4
+      'E':  [52, 64, 68], // E3, E4, G#4
+      'D':  [50, 62, 66]  // D3, D4, F#4
+    };
+
+    /**
+     * Estrutura da sheet:
+     * Cada seção contém frases (`phrases`).
+     * Cada frase tem `chord`, `lyric` (trecho da letra) e `notes` (array de { midi, beats }).
+     * `beats` representa a duração relativa em semínimas (1 = 1 batida).
+     */
+    const SONG_SECTIONS = [
+      {
+        id: 'intro',
+        title: 'Introdução Solar',
+        badge: 'Clima leve e ensolarado',
+        accent: 'amber',
+        phrases: [
+          {
+            chord: 'Am',
+            lyric: '♪ Sol e Lua — motivo de abertura (Am)',
+            notes: [
+              { midi: 69, beats: 1 }, // A4
+              { midi: 72, beats: 1 }, // C5
+              { midi: 71, beats: 1 }, // B4
+              { midi: 69, beats: 1 }  // A4
+            ]
+          },
+          {
+            chord: 'Dm',
+            lyric: '♪ Resposta suave em Ré menor (Dm)',
+            notes: [
+              { midi: 65, beats: 1 }, // F4
+              { midi: 69, beats: 1 }, // A4
+              { midi: 67, beats: 1 }, // G4
+              { midi: 65, beats: 1 }  // F4
+            ]
+          }
+        ]
+      },
+      {
+        id: 'verso1',
+        title: 'Estrofe 1 — O Pedido',
+        badge: 'Narrativa lúdica',
+        accent: 'amber',
+        phrases: [
+          {
+            chord: 'Am',
+            lyric: 'O Sol pediu a Lua em casamento, disse',
+            notes: [
+              { midi: 64, beats: 0.5 }, // E4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 0.5 }, // C5
+              { midi: 71, beats: 1 },   // B4
+              { midi: 69, beats: 1 }    // A4
+            ]
+          },
+          {
+            chord: 'Dm',
+            lyric: 'Desde a época dos dinossauros',
+            notes: [
+              { midi: 65, beats: 0.5 }, // F4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 67, beats: 0.5 }, // G4
+              { midi: 65, beats: 1 },   // F4
+              { midi: 64, beats: 1 }    // E4
+            ]
+          },
+          {
+            chord: 'Am',
+            lyric: 'Quando nem existia a bicicleta',
+            notes: [
+              { midi: 64, beats: 0.5 }, // E4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 0.5 }, // C5
+              { midi: 74, beats: 0.5 }, // D5
+              { midi: 72, beats: 1 },   // C5
+              { midi: 69, beats: 1 }    // A4
+            ]
+          },
+          {
+            chord: 'Dm',
+            lyric: 'Mas a Lua achou aquilo tão estranho',
+            notes: [
+              { midi: 65, beats: 0.5 }, // F4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 0.5 }, // C5
+              { midi: 71, beats: 0.5 }, // B4
+              { midi: 69, beats: 1 },   // A4
+              { midi: 67, beats: 1 }    // G4
+            ]
+          }
+        ]
+      },
+      {
+        id: 'refrao',
+        title: 'Refrão — “Não sei, não sei, não sei”',
+        badge: 'Destaque principal',
+        accent: 'indigo',
+        phrases: [
+          {
+            chord: 'F',
+            lyric: 'O Sol pediu a Lua em casamento',
+            notes: [
+              { midi: 65, beats: 0.5 }, // F4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 1 },   // C5
+              { midi: 71, beats: 1 },   // B4
+              { midi: 69, beats: 1 }    // A4
+            ]
+          },
+          {
+            chord: 'E',
+            lyric: 'E a Lua disse...',
+            notes: [
+              { midi: 68, beats: 1 }, // G#4
+              { midi: 71, beats: 1 }, // B4
+              { midi: 68, beats: 2 }  // G#4
+            ]
+          },
+          {
+            chord: 'Am',
+            lyric: 'Não sei, não sei, não sei',
+            notes: [
+              { midi: 69, beats: 1 },   // A4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 0.5 }, // C5
+              { midi: 69, beats: 1 },   // A4
+              { midi: 64, beats: 1 }    // E4
+            ]
+          },
+          {
+            chord: 'D',
+            lyric: 'Me dá um tempo!',
+            notes: [
+              { midi: 66, beats: 1 }, // F#4
+              { midi: 69, beats: 1 }, // A4
+              { midi: 74, beats: 2 }  // D5
+            ]
+          }
+        ]
+      },
+      {
+        id: 'final',
+        title: 'Despedida Luminosa — O Brilho Além',
+        badge: 'Encerramento acolhedor',
+        accent: 'amber',
+        phrases: [
+          {
+            chord: 'Dm',
+            lyric: 'Se a Lua não te quer, tudo bem, você é lindo, cara',
+            notes: [
+              { midi: 65, beats: 0.5 }, // F4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 0.5 }, // C5
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 67, beats: 1 },   // G4
+              { midi: 65, beats: 1 }    // F4
+            ]
+          },
+          {
+            chord: 'Am',
+            lyric: 'E o seu brilho vai muito mais além!',
+            notes: [
+              { midi: 64, beats: 0.5 }, // E4
+              { midi: 69, beats: 0.5 }, // A4
+              { midi: 72, beats: 1 },   // C5
+              { midi: 76, beats: 1 },   // E5
+              { midi: 72, beats: 1 }    // C5
+            ]
+          },
+          {
+            chord: 'Am',
+            lyric: '♪ Cadência final serena em Lá menor',
+            notes: [
+              { midi: 69, beats: 1 }, // A4
+              { midi: 64, beats: 1 }, // E4
+              { midi: 69, beats: 2 }  // A4
+            ]
+          }
+        ]
+      }
+    ];
+
+    // Achata todas as notas em uma lista linear com referências à seção e frase
+    const FLAT_NOTES = [];
+    SONG_SECTIONS.forEach((section, secIdx) => {
+      section.phrases.forEach((phrase, phraseIdx) => {
+        phrase.notes.forEach((noteObj, noteInPhraseIdx) => {
+          FLAT_NOTES.push({
+            index: FLAT_NOTES.length,
+            midi: noteObj.midi,
+            beats: noteObj.beats,
+            secIdx,
+            phraseIdx,
+            noteInPhraseIdx,
+            chord: phrase.chord,
+            lyric: phrase.lyric,
+            isFirstInPhrase: noteInPhraseIdx === 0
+          });
+        });
+      });
+    });
+
+    // --------------------------------------------------------------------------
+    // 4. ESTADO DA APLICAÇÃO
+    // --------------------------------------------------------------------------
+    const state = {
+      isPlaying: false,
+      waitForNote: false,
+      accompaniment: true,
+      bpm: 108,
+      notation: 'sci', // 'sci' (C4, D4) | 'solfege' (Dó4, Ré4)
+      octaveShift: 0,  // -12 (uma oitava abaixo) .. +12 (uma oitava acima)
+      currentNoteIndex: 0,
+      autoPlayTimer: null,
+      pressedKeys: new Set(),
+      activeVisualMidi: new Set()
+    };
+
+    // Referências de elementos DOM
+    const dom = {
+      playPauseBtn: document.getElementById('playPauseBtn'),
+      playIcon: document.getElementById('playIcon'),
+      pauseIcon: document.getElementById('pauseIcon'),
+      playPauseLabel: document.getElementById('playPauseLabel'),
+      stopBtn: document.getElementById('stopBtn'),
+      waitNoteBtn: document.getElementById('waitNoteBtn'),
+      waitNoteDot: document.getElementById('waitNoteDot'),
+      accompanimentBtn: document.getElementById('accompanimentBtn'),
+      accompanimentState: document.getElementById('accompanimentState'),
+      bpmSlider: document.getElementById('bpmSlider'),
+      bpmValue: document.getElementById('bpmValue'),
+      notationSciBtn: document.getElementById('notationSciBtn'),
+      notationSolfegeBtn: document.getElementById('notationSolfegeBtn'),
+      octaveDownBtn: document.getElementById('octaveDownBtn'),
+      octaveUpBtn: document.getElementById('octaveUpBtn'),
+      octaveOffsetLabel: document.getElementById('octaveOffsetLabel'),
+      activeOctaveBadge: document.getElementById('activeOctaveBadge'),
+      sustainBtn: document.getElementById('sustainBtn'),
+      volumeSlider: document.getElementById('volumeSlider'),
+      sectionJumpBar: document.getElementById('sectionJumpBar'),
+      progressCounter: document.getElementById('progressCounter'),
+      progressBarFill: document.getElementById('progressBarFill'),
+      sheetContainer: document.getElementById('sheetContainer'),
+      pianoKeyboard: document.getElementById('pianoKeyboard'),
+      liveNoteDisplay: document.getElementById('liveNoteDisplay'),
+      liveChordDisplay: document.getElementById('liveChordDisplay'),
+      toggleGuideBtn: document.getElementById('toggleGuideBtn'),
+      guidePanel: document.getElementById('guidePanel'),
+      toastBanner: document.getElementById('toastBanner')
+    };
+
+    let toastTimeout = null;
+    function showToast(message) {
+      if (!dom.toastBanner) return;
+      dom.toastBanner.textContent = message;
+      dom.toastBanner.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        dom.toastBanner.classList.add('hidden');
+      }, 2800);
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. RENDERIZAÇÃO DO PIANO VIRTUAL (C3 A C5 + DESLOCAMENTO DE OITAVA)
+    // --------------------------------------------------------------------------
+    // Faixa base de notas MIDI exibidas no piano: 48 (C3) até 72 (C5) -> 15 teclas brancas
+    const BASE_START_MIDI = 48;
+    const BASE_END_MIDI = 72;
+
+    function isBlackSemitone(midi) {
+      const s = ((midi % 12) + 12) % 12;
+      return [1, 3, 6, 8, 10].includes(s);
+    }
+
+    function getCurrentStartMidi() {
+      return BASE_START_MIDI + state.octaveShift;
+    }
+
+    function getCurrentEndMidi() {
+      return BASE_END_MIDI + state.octaveShift;
+    }
+
+    function buildPianoKeyboard() {
+      const startMidi = getCurrentStartMidi();
+      const endMidi = getCurrentEndMidi();
+
+      dom.pianoKeyboard.innerHTML = '';
+
+      // Coleta teclas brancas para posicionar teclas pretas proporcionalmente
+      const whiteMidis = [];
+      for (let m = startMidi; m <= endMidi; m++) {
+        if (!isBlackSemitone(m)) whiteMidis.push(m);
+      }
+
+      const totalWhite = whiteMidis.length;
+      const whiteWidthPct = 100 / totalWhite;
+
+      whiteMidis.forEach((midi, idx) => {
+        const keyEl = document.createElement('button');
+        keyEl.type = 'button';
+        keyEl.className = 'piano-white-key flex flex-col justify-end items-center pb-2 sm:pb-2.5';
+        keyEl.dataset.midi = String(midi);
+        keyEl.setAttribute('aria-label', `Tecla ${formatMidiNote(midi)}`);
+
+        const pcKey = KEY_LABEL_BY_BASE_MIDI[midi - state.octaveShift];
+        const noteText = formatMidiNote(midi);
+
+        keyEl.innerHTML = `
+          ${pcKey ? `<span class="mb-1 px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-100 text-slate-500 border border-slate-200 pointer-events-none">${pcKey}</span>` : ''}
+          <span class="note-label text-[11px] sm:text-xs font-extrabold text-slate-800 pointer-events-none">${noteText}</span>
+        `;
+
+        attachKeyPointerEvents(keyEl, midi);
+        dom.pianoKeyboard.appendChild(keyEl);
+
+        // Verifica se existe tecla preta imediatamente após esta tecla branca
+        const nextMidi = midi + 1;
+        if (nextMidi <= endMidi && isBlackSemitone(nextMidi)) {
+          const blackEl = document.createElement('button');
+          blackEl.type = 'button';
+          blackEl.className = 'piano-black-key flex flex-col justify-end items-center pb-2';
+          blackEl.dataset.midi = String(nextMidi);
+          blackEl.setAttribute('aria-label', `Tecla sustenido ${formatMidiNote(nextMidi)}`);
+
+          // Centraliza a tecla preta na fronteira entre idx e idx+1
+          const leftPercent = ((idx + 1) * whiteWidthPct) - (whiteWidthPct * 0.31);
+          blackEl.style.left = `${leftPercent}%`;
+          blackEl.style.width = `${whiteWidthPct * 0.62}%`;
+
+          const blackPcKey = KEY_LABEL_BY_BASE_MIDI[nextMidi - state.octaveShift];
+          const blackNoteText = formatMidiNote(nextMidi);
+
+          blackEl.innerHTML = `
+            ${blackPcKey ? `<span class="mb-0.5 px-1 text-[9px] font-mono font-bold rounded bg-slate-800/90 text-amber-300 pointer-events-none">${blackPcKey}</span>` : ''}
+            <span class="note-label text-[9px] sm:text-[10px] font-bold text-slate-200 pointer-events-none">${blackNoteText}</span>
+          `;
+
+          attachKeyPointerEvents(blackEl, nextMidi);
+          dom.pianoKeyboard.appendChild(blackEl);
+        }
+      });
+
+      updateOctaveLabels();
+      refreshKeyHighlights();
+    }
+
+    /**
+     * Liga eventos de mouse e touch de forma consistente e sem duplicação.
+     */
+    function attachKeyPointerEvents(el, midi) {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        el.setPointerCapture(e.pointerId);
+        handleUserPlayNote(midi, true);
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        e.preventDefault();
+        handleUserReleaseNote(midi);
+      });
+
+      el.addEventListener('pointercancel', () => {
+        handleUserReleaseNote(midi);
+      });
+    }
+
+    function updateOctaveLabels() {
+      const startLabel = formatMidiNote(getCurrentStartMidi());
+      const endLabel = formatMidiNote(getCurrentEndMidi());
+      dom.octaveOffsetLabel.textContent = `${startLabel}–${endLabel}`;
+
+      const startOct = Math.floor(getCurrentStartMidi() / 12) - 1;
+      const endOct = Math.floor(getCurrentEndMidi() / 12) - 1;
+      dom.activeOctaveBadge.textContent = startOct === endOct ? `Oitava ${startOct}` : `Oitavas ${startOct}–${endOct}`;
+    }
+
+    /**
+     * Atualiza visualmente quais teclas estão pressionadas ou indicadas como "próxima nota".
+     */
+    function refreshKeyHighlights() {
+      const targetNote = FLAT_NOTES[state.currentNoteIndex];
+      const nextMidi = targetNote ? targetNote.midi : null;
+
+      const allKeys = dom.pianoKeyboard.querySelectorAll('[data-midi]');
+      allKeys.forEach((keyEl) => {
+        const m = Number(keyEl.dataset.midi);
+        const isActive = state.activeVisualMidi.has(m);
+        const isHint = state.waitForNote && nextMidi === m && !isActive;
+
+        keyEl.classList.toggle('active', isActive);
+        keyEl.classList.toggle('hint-next', isHint);
+
+        // Atualiza texto da nota caso tenha mudado a notação
+        const labelSpan = keyEl.querySelector('.note-label');
+        if (labelSpan) {
+          labelSpan.textContent = formatMidiNote(m);
+        }
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. RENDERIZAÇÃO DA "PIANO SHEET" INTERATIVA E BARRA DE SEÇÕES
+    // --------------------------------------------------------------------------
+    function renderSectionJumpBar() {
+      dom.sectionJumpBar.innerHTML = '';
+      SONG_SECTIONS.forEach((sec, idx) => {
+        const firstNote = FLAT_NOTES.find((n) => n.secIdx === idx);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-amber-100 text-slate-700 hover:text-amber-900 border border-slate-200 transition whitespace-nowrap cursor-pointer';
+        btn.textContent = sec.title.split('—')[0].trim();
+        btn.addEventListener('click', () => {
+          if (firstNote) {
+            setCurrentNoteCursor(firstNote.index, { scroll: true, playPreview: false });
+          }
+        });
+        dom.sectionJumpBar.appendChild(btn);
+      });
+    }
+
+    function renderPianoSheet() {
+      dom.sheetContainer.innerHTML = '';
+
+      let globalNoteCounter = 0;
+
+      SONG_SECTIONS.forEach((section, secIdx) => {
+        const secCard = document.createElement('article');
+        const isLunarAccent = section.accent === 'indigo';
+
+        secCard.className = `rounded-2xl border p-4 sm:p-5 transition ${
+          isLunarAccent
+            ? 'bg-gradient-to-br from-indigo-50/55 via-white to-slate-50/70 border-indigo-200/80'
+            : 'bg-gradient-to-br from-amber-50/55 via-white to-orange-50/30 border-amber-200/80'
+        }`;
+
+        // Cabeçalho da seção
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-2 border-b border-slate-200/70';
+        headerDiv.innerHTML = `
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${section.title}</h3>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${
+            isLunarAccent
+              ? 'bg-indigo-100 text-indigo-800 border border-indigo-200'
+              : 'bg-amber-100 text-amber-900 border border-amber-200'
+          }">${section.badge}</span>
+        `;
+        secCard.appendChild(headerDiv);
+
+        // Frases dentro da seção
+        const phrasesGrid = document.createElement('div');
+        phrasesGrid.className = 'space-y-3';
+
+        section.phrases.forEach((phrase, phraseIdx) => {
+          const phraseRow = document.createElement('div');
+          phraseRow.className = 'bg-white/90 border border-slate-200/80 rounded-xl p-3 sm:p-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3';
+
+          // Coluna esquerda: Acorde + Letra
+          const leftInfo = document.createElement('div');
+          leftInfo.className = 'space-y-1 lg:w-5/12';
+
+          const chordBadge = document.createElement('span');
+          chordBadge.className = 'inline-block px-2 py-0.5 text-xs font-extrabold rounded-md bg-slate-900 text-amber-300 mr-2';
+          chordBadge.textContent = formatChord(phrase.chord);
+
+          const lyricSpan = document.createElement('span');
+          lyricSpan.className = 'text-xs sm:text-sm font-semibold text-slate-700';
+          lyricSpan.textContent = phrase.lyric;
+
+          leftInfo.appendChild(chordBadge);
+          leftInfo.appendChild(lyricSpan);
+
+          // Coluna direita: Sequência de notas interativas (tablatura/sheet)
+          const notesWrap = document.createElement('div');
+          notesWrap.className = 'flex flex-wrap items-center gap-1.5 sm:gap-2 lg:w-7/12 lg:justify-end';
+
+          phrase.notes.forEach((noteObj) => {
+            const noteIdx = globalNoteCounter++;
+            const noteChip = document.createElement('button');
+            noteChip.type = 'button';
+            noteChip.dataset.noteIndex = String(noteIdx);
+            noteChip.className = 'sheet-note-btn group flex flex-col items-center justify-center min-w-[48px] sm:min-w-[54px] px-2 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-amber-100/80 hover:border-amber-300 transition cursor-pointer';
+
+            const durationHint = noteObj.beats >= 2 ? '♩. / 𝅗𝅥' : noteObj.beats === 1 ? '♩' : '♪';
+            noteChip.innerHTML = `
+              <span class="sheet-note-name text-xs sm:text-sm font-extrabold text-slate-800 group-hover:text-amber-900">${formatMidiNote(noteObj.midi)}</span>
+              <span class="text-[10px] font-medium text-slate-400">${durationHint}</span>
+            `;
+
+            noteChip.addEventListener('click', () => {
+              // Ao clicar numa nota da sheet, posiciona o cursor nela e toca para referência
+              setCurrentNoteCursor(noteIdx, { scroll: false, playPreview: true });
+            });
+
+            notesWrap.appendChild(noteChip);
+          });
+
+          phraseRow.appendChild(leftInfo);
+          phraseRow.appendChild(notesWrap);
+          phrasesGrid.appendChild(phraseRow);
+        });
+
+        secCard.appendChild(phrasesGrid);
+        dom.sheetContainer.appendChild(secCard);
+      });
+
+      refreshSheetHighlights();
+    }
+
+    /**
+     * Atualiza o destaque visual na sheet e a barra de progresso.
+     */
+    function refreshSheetHighlights() {
+      const total = FLAT_NOTES.length;
+      const current = FLAT_NOTES[state.currentNoteIndex];
+
+      dom.progressCounter.textContent = `Nota ${Math.min(state.currentNoteIndex + 1, total)} / ${total}`;
+      const pct = total > 1 ? (state.currentNoteIndex / (total - 1)) * 100 : 0;
+      dom.progressBarFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+      if (current) {
+        dom.liveChordDisplay.textContent = formatChord(current.chord);
+      }
+
+      const chips = dom.sheetContainer.querySelectorAll('.sheet-note-btn');
+      chips.forEach((chip) => {
+        const idx = Number(chip.dataset.noteIndex);
+        const noteData = FLAT_NOTES[idx];
+        const nameSpan = chip.querySelector('.sheet-note-name');
+        if (nameSpan && noteData) {
+          nameSpan.textContent = formatMidiNote(noteData.midi);
+        }
+
+        chip.classList.remove(
+          'bg-amber-400', 'text-slate-950', 'border-amber-600', 'shadow-sm', 'scale-105',
+          'bg-blue-500', 'text-white', 'border-blue-700', 'ring-2', 'ring-blue-300',
+          'bg-emerald-50/80', 'border-emerald-200'
+        );
+
+        if (idx === state.currentNoteIndex) {
+          if (state.waitForNote) {
+            chip.classList.add('bg-blue-500', 'text-white', 'border-blue-700', 'ring-2', 'ring-blue-300', 'scale-105');
+            if (nameSpan) nameSpan.className = 'sheet-note-name text-xs sm:text-sm font-extrabold text-white';
+          } else {
+            chip.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-600', 'shadow-sm', 'scale-105');
+            if (nameSpan) nameSpan.className = 'sheet-note-name text-xs sm:text-sm font-extrabold text-slate-950';
+          }
+        } else if (idx < state.currentNoteIndex) {
+          chip.classList.add('bg-emerald-50/80', 'border-emerald-200');
+          if (nameSpan) nameSpan.className = 'sheet-note-name text-xs sm:text-sm font-extrabold text-emerald-900';
+        } else {
+          if (nameSpan) nameSpan.className = 'sheet-note-name text-xs sm:text-sm font-extrabold text-slate-800 group-hover:text-amber-900';
+        }
+      });
+
+      refreshKeyHighlights();
+    }
+
+    /**
+     * Rola suavemente a sheet para manter a nota atual visível sem roubar a rolagem manual quando pausado.
+     */
+    function scrollActiveNoteIntoView(force = false) {
+      if (!force && !state.isPlaying && !state.waitForNote) return;
+      const activeChip = dom.sheetContainer.querySelector(`.sheet-note-btn[data-note-index="${state.currentNoteIndex}"]`);
+      if (!activeChip) return;
+
+      const containerRect = dom.sheetContainer.getBoundingClientRect();
+      const chipRect = activeChip.getBoundingClientRect();
+      const isOutside = chipRect.top < containerRect.top + 16 || chipRect.bottom > containerRect.bottom - 16;
+
+      if (force || isOutside) {
+        activeChip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. LÓGICA DE AUTO-PLAY, MODO "ESPERAR MINHA NOTA" E INTERAÇÃO DO USUÁRIO
+    // --------------------------------------------------------------------------
+    function beatDurationSeconds() {
+      return 60 / state.bpm;
+    }
+
+    function setCurrentNoteCursor(index, options = {}) {
+      const clamped = Math.max(0, Math.min(FLAT_NOTES.length - 1, index));
+      state.currentNoteIndex = clamped;
+      refreshSheetHighlights();
+
+      if (options.scroll) {
+        scrollActiveNoteIntoView(true);
+      }
+
+      if (options.playPreview) {
+        const n = FLAT_NOTES[clamped];
+        triggerVisualAndAudioNote(n.midi, beatDurationSeconds() * n.beats, n.isFirstInPhrase ? n.chord : null);
+      }
+    }
+
+    /**
+     * Dispara som, feedback visual na tecla e atualiza o painel de nota ao vivo.
+     */
+    function triggerVisualAndAudioNote(midi, durationSec = 0.55, chordSymbol = null) {
+      synth.noteOn(midi, durationSec, 1.0);
+      state.activeVisualMidi.add(midi);
+      refreshKeyHighlights();
+
+      dom.liveNoteDisplay.textContent = formatMidiNote(midi);
+      dom.liveNoteDisplay.classList.remove('pulse-beat');
+      void dom.liveNoteDisplay.offsetWidth; // reflow para reiniciar animação
+      dom.liveNoteDisplay.classList.add('pulse-beat');
+
+      if (chordSymbol) {
+        dom.liveChordDisplay.textContent = formatChord(chordSymbol);
+        if (state.accompaniment && CHORD_VOICINGS[chordSymbol]) {
+          synth.playChord(CHORD_VOICINGS[chordSymbol], Math.max(0.8, durationSec * 1.4));
+        }
+      }
+
+      // Libera feedback visual automaticamente após a duração da nota
+      const releaseMs = Math.max(180, Math.min(900, durationSec * 850));
+      setTimeout(() => {
+        if (!state.pressedKeys.has(midi)) {
+          state.activeVisualMidi.delete(midi);
+          refreshKeyHighlights();
+        }
+      }, releaseMs);
+    }
+
+    /**
+     * Executa o passo atual do Auto-Play e agenda o próximo.
+     */
+    function stepAutoPlay() {
+      if (!state.isPlaying) return;
+
+      const noteData = FLAT_NOTES[state.currentNoteIndex];
+      if (!noteData) {
+        stopPlayback();
+        return;
+      }
+
+      const stepSec = beatDurationSeconds() * noteData.beats;
+      triggerVisualAndAudioNote(
+        noteData.midi,
+        stepSec,
+        noteData.isFirstInPhrase ? noteData.chord : null
+      );
+      scrollActiveNoteIntoView(false);
+
+      // Se o modo "Esperar Minha Nota" estiver ativo, pausa após destacar/tocar a nota alvo
+      if (state.waitForNote) {
+        state.isPlaying = false;
+        updatePlayPauseUI();
+        refreshSheetHighlights();
+        return;
+      }
+
+      // Avança para a próxima nota
+      const nextIdx = state.currentNoteIndex + 1;
+      if (nextIdx >= FLAT_NOTES.length) {
+        state.autoPlayTimer = setTimeout(() => {
+          stopPlayback();
+          showToast('Arranjo concluído! Clique em Auto-Play para tocar novamente.');
+        }, stepSec * 1000);
+      } else {
+        state.autoPlayTimer = setTimeout(() => {
+          state.currentNoteIndex = nextIdx;
+          refreshSheetHighlights();
+          stepAutoPlay();
+        }, stepSec * 1000);
+      }
+    }
+
+    function startPlayback() {
+      clearTimeout(state.autoPlayTimer);
+      if (state.currentNoteIndex >= FLAT_NOTES.length - 1 && !state.waitForNote) {
+        state.currentNoteIndex = 0;
+      }
+      state.isPlaying = true;
+      updatePlayPauseUI();
+      refreshSheetHighlights();
+      stepAutoPlay();
+    }
+
+    function pausePlayback() {
+      clearTimeout(state.autoPlayTimer);
+      state.isPlaying = false;
+      updatePlayPauseUI();
+      refreshSheetHighlights();
+    }
+
+    function stopPlayback() {
+      clearTimeout(state.autoPlayTimer);
+      state.isPlaying = false;
+      state.currentNoteIndex = 0;
+      updatePlayPauseUI();
+      refreshSheetHighlights();
+      scrollActiveNoteIntoView(true);
+    }
+
+    function updatePlayPauseUI() {
+      dom.playIcon.classList.toggle('hidden', state.isPlaying);
+      dom.pauseIcon.classList.toggle('hidden', !state.isPlaying);
+      dom.playPauseLabel.textContent = state.isPlaying ? 'Pausar' : 'Auto-Play';
+    }
+
+    /**
+     * Chamado quando o usuário toca uma nota no piano virtual ou no teclado do PC.
+     */
+    function handleUserPlayNote(midi, isPointer = false) {
+      if (!isPointer && state.pressedKeys.has(midi)) return;
+      if (!isPointer) state.pressedKeys.add(midi);
+
+      synth.noteOn(midi, 0.75, 1.0);
+      state.activeVisualMidi.add(midi);
+      dom.liveNoteDisplay.textContent = formatMidiNote(midi);
+      refreshKeyHighlights();
+
+      // Verifica se estamos no modo "Esperar Minha Nota"
+      const targetNote = FLAT_NOTES[state.currentNoteIndex];
+      if (state.waitForNote && targetNote && midi === targetNote.midi) {
+        // Acertou a nota aguardada!
+        if (targetNote.isFirstInPhrase && state.accompaniment && CHORD_VOICINGS[targetNote.chord]) {
+          synth.playChord(CHORD_VOICINGS[targetNote.chord], 0.9);
+        }
+
+        if (state.currentNoteIndex < FLAT_NOTES.length - 1) {
+          state.currentNoteIndex += 1;
+          refreshSheetHighlights();
+          scrollActiveNoteIntoView(false);
+        } else {
+          showToast('Parabéns! Você completou a sequência em “Esperar Minha Nota”!');
+          state.currentNoteIndex = 0;
+          refreshSheetHighlights();
+        }
+      }
+    }
+
+    function handleUserReleaseNote(midi) {
+      state.pressedKeys.delete(midi);
+      synth.noteOff(midi);
+      state.activeVisualMidi.delete(midi);
+      refreshKeyHighlights();
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. EVENTOS DA INTERFACE E TECLADO FÍSICO
+    // --------------------------------------------------------------------------
+    function bindEvents() {
+      dom.playPauseBtn.addEventListener('click', () => {
+        if (state.isPlaying) {
+          pausePlayback();
+        } else {
+          startPlayback();
+        }
+      });
+
+      dom.stopBtn.addEventListener('click', () => {
+        stopPlayback();
+      });
+
+      dom.waitNoteBtn.addEventListener('click', () => {
+        state.waitForNote = !state.waitForNote;
+        dom.waitNoteBtn.setAttribute('aria-pressed', String(state.waitForNote));
+
+        if (state.waitForNote) {
+          // Pausa o auto-play contínuo para deixar o usuário tocar no seu ritmo
+          clearTimeout(state.autoPlayTimer);
+          state.isPlaying = false;
+          updatePlayPauseUI();
+          dom.waitNoteBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-bold text-sm bg-blue-600 text-white border border-blue-700 shadow-sm transition cursor-pointer';
+          dom.waitNoteDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-300 animate-ping';
+          showToast('Modo “Esperar Minha Nota” ativado: toque a nota destacada em azul!');
+        } else {
+          dom.waitNoteBtn.className = 'inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 hover:bg-indigo-50 text-slate-700 border border-slate-200 transition cursor-pointer';
+          dom.waitNoteDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+        }
+
+        refreshSheetHighlights();
+        scrollActiveNoteIntoView(true);
+      });
+
+      dom.accompanimentBtn.addEventListener('click', () => {
+        state.accompaniment = !state.accompaniment;
+        dom.accompanimentBtn.setAttribute('aria-pressed', String(state.accompaniment));
+        dom.accompanimentState.textContent = state.accompaniment ? 'ON' : 'OFF';
+        dom.accompanimentBtn.className = state.accompaniment
+          ? 'inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-amber-100/90 text-amber-900 border border-amber-300 transition cursor-pointer'
+          : 'inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl font-semibold text-sm bg-slate-100 text-slate-600 border border-slate-200 transition cursor-pointer';
+        dom.accompanimentState.className = state.accompaniment
+          ? 'text-xs font-extrabold px-1.5 py-0.5 rounded bg-amber-500 text-white'
+          : 'text-xs font-extrabold px-1.5 py-0.5 rounded bg-slate-400 text-white';
+      });
+
+      dom.bpmSlider.addEventListener('input', (e) => {
+        state.bpm = Number(e.target.value);
+        dom.bpmValue.textContent = String(state.bpm);
+      });
+
+      // Alternância C4, D4 <-> Dó4, Ré4
+      dom.notationSciBtn.addEventListener('click', () => {
+        state.notation = 'sci';
+        dom.notationSciBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer';
+        dom.notationSolfegeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        renderPianoSheet();
+        refreshKeyHighlights();
+        const curr = FLAT_NOTES[state.currentNoteIndex];
+        if (curr) dom.liveChordDisplay.textContent = formatChord(curr.chord);
+      });
+
+      dom.notationSolfegeBtn.addEventListener('click', () => {
+        state.notation = 'solfege';
+        dom.notationSolfegeBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm transition cursor-pointer';
+        dom.notationSciBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        renderPianoSheet();
+        refreshKeyHighlights();
+        const curr = FLAT_NOTES[state.currentNoteIndex];
+        if (curr) dom.liveChordDisplay.textContent = formatChord(curr.chord);
+      });
+
+      // Deslocamento de oitava (-12 a +12)
+      dom.octaveDownBtn.addEventListener('click', () => {
+        if (state.octaveShift > -12) {
+          state.octaveShift -= 12;
+          buildPianoKeyboard();
+        } else {
+          showToast('Limite inferior de oitava atingido.');
+        }
+      });
+
+      dom.octaveUpBtn.addEventListener('click', () => {
+        if (state.octaveShift < 12) {
+          state.octaveShift += 12;
+          buildPianoKeyboard();
+        } else {
+          showToast('Limite superior de oitava atingido.');
+        }
+      });
+
+      // Sustain e Volume
+      dom.sustainBtn.addEventListener('click', () => {
+        synth.sustain = !synth.sustain;
+        dom.sustainBtn.setAttribute('aria-pressed', String(synth.sustain));
+        dom.sustainBtn.textContent = synth.sustain ? 'Sustain ON' : 'Sustain OFF';
+        dom.sustainBtn.className = synth.sustain
+          ? 'text-xs font-extrabold px-2 py-1 rounded-lg bg-indigo-600 text-white cursor-pointer'
+          : 'text-xs font-extrabold px-2 py-1 rounded-lg bg-slate-300 text-slate-700 cursor-pointer';
+      });
+
+      dom.volumeSlider.addEventListener('input', (e) => {
+        synth.setVolume(Number(e.target.value));
+      });
+
+      // Painel de dicas e atalhos
+      dom.toggleGuideBtn.addEventListener('click', () => {
+        dom.guidePanel.classList.toggle('hidden');
+      });
+
+      // Teclado físico do computador
+      window.addEventListener('keydown', (e) => {
+        // Evita disparar teclas ao interagir com inputs/sliders
+        const tag = document.activeElement && document.activeElement.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (state.isPlaying) pausePlayback();
+          else startPlayback();
+          return;
+        }
+
+        const baseMidi = KEYBOARD_MAP_BASE[e.code];
+        if (typeof baseMidi === 'number') {
+          e.preventDefault();
+          handleUserPlayNote(baseMidi + state.octaveShift, false);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        const baseMidi = KEYBOARD_MAP_BASE[e.code];
+        if (typeof baseMidi === 'number') {
+          handleUserReleaseNote(baseMidi + state.octaveShift);
+        }
+      });
+
+      window.addEventListener('blur', () => {
+        state.pressedKeys.forEach((m) => synth.noteOff(m));
+        state.pressedKeys.clear();
+        state.activeVisualMidi.clear();
+        refreshKeyHighlights();
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. INICIALIZAÇÃO
+    // --------------------------------------------------------------------------
+    function init() {
+      renderSectionJumpBar();
+      renderPianoSheet();
+      buildPianoKeyboard();
+      bindEvents();
+      updatePlayPauseUI();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
